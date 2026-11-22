@@ -224,6 +224,13 @@
 .projectNameContainer {
   display: flex;
   align-items: center;
+  gap: 8px;
+}
+
+.chevronIcon {
+  font-size: 0.75em;
+  color: #6b4e3f;
+  flex-shrink: 0;
 }
 
 .projectSummaryButton {

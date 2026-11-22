@@ -1,7 +1,7 @@
 "use client";
 
 import React, {useMemo, useRef, useState} from 'react';
-import {FaTrash, FaFolderOpen, FaFileAlt, FaClipboardList, FaBolt} from 'react-icons/fa';
+import {FaTrash, FaFolderOpen, FaFileAlt, FaClipboardList, FaBolt, FaChevronDown, FaChevronUp} from 'react-icons/fa';
 import styles from './SurveysViewer.module.css';
 import SurveyUploader from './SurveyUploader';
 import { formatDate } from '@/app/utils/dateTimeUtils';
@@ -69,6 +69,16 @@ const SurveysViewer: React.FC<SurveysViewerProps> = ({
   const { reportInfo: selectedFileReportInfo } = useSurveyReportInformation(selectedOriginalFile?.name);
   const { anomalyReport } = useAnomalyReport(selectedOriginalFile);
   const [rescanTrigger, setRescanTrigger] = useState(0);
+  const [expandedProjects, setExpandedProjects] = useState<Set<string>>(new Set());
+
+  const toggleProject = (projectName: string) => {
+    setExpandedProjects(prev => {
+      const next = new Set(prev);
+      if (next.has(projectName)) next.delete(projectName);
+      else next.add(projectName);
+      return next;
+    });
+  };
   const [commentsPopover, setCommentsPopover] = useState<{ top: number; right: number } | null>(null);
   const commentsBtnRef = useRef<HTMLButtonElement>(null);
   const [linkToProjectPopover, setLinkToProjectPopover] = useState<LinkToProjectPopoverState | null>(null);
@@ -295,16 +305,19 @@ const SurveysViewer: React.FC<SurveysViewerProps> = ({
               </tr>
             </thead>
             <tbody>
-              {filesByProjects.map((projectWithFiles) => (
+              {filesByProjects.map((projectWithFiles) => {
+                const isExpanded = expandedProjects.has(projectWithFiles.project.projectName);
+                return (
                   <React.Fragment key={projectWithFiles.project.projectName+"_section"}>
-                  <tr key={projectWithFiles.project.projectName} className={styles.projectSection}>
+                  <tr key={projectWithFiles.project.projectName} className={styles.projectSection} onClick={() => toggleProject(projectWithFiles.project.projectName)} style={{cursor: 'pointer'}}>
                     <td>
                       <div className={styles.projectNameContainer}>
+                        {isExpanded ? <FaChevronUp className={styles.chevronIcon} /> : <FaChevronDown className={styles.chevronIcon} />}
                         <span>{projectWithFiles.project.projectName}</span>
                       </div>
                     </td>
                     <td/>
-                    <td className={styles.actionsCell}>
+                    <td className={styles.actionsCell} onClick={(e) => e.stopPropagation()}>
                       <div className={styles.projectActionsContainer}>
                         <div className={styles.projectActionsRow}>
                           <button
@@ -337,11 +350,12 @@ const SurveysViewer: React.FC<SurveysViewerProps> = ({
                       </div>
                     </td>
                   </tr>
-                 {projectWithFiles.projectFiles.map((file) => (
+                 {isExpanded && projectWithFiles.projectFiles.map((file) => (
                      <FileTr file={file} project={projectWithFiles.project} key={file.name}/>
                 ))}
                   </React.Fragment>
-              ))}
+                );
+              })}
               <tr className={styles.separatorRow}><td>No project assigned</td><td/><td/></tr>
               {filesWithoutProject.map((file) => (
                   <FileTr file={file} key={file.name}/>
