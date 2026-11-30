@@ -2,7 +2,7 @@
 
 import {useCallback, useEffect, useState} from "react";
 import { Project } from "@/app/types/project";
-import {createProject, deleteProject, updateProject, upsertProject} from "@/app/db/projectsRepo";
+import {archiveProject, createProject, deleteProject, updateProject, upsertProject} from "@/app/db/projectsRepo";
 import {DBProject} from "@/app/types/dbTypes";
 import {collection, onSnapshot} from "firebase/firestore";
 import { db } from "../config/firebase";
@@ -47,6 +47,11 @@ export function useProjects() {
       [run]
   );
 
+  const archive = useCallback(
+      (id: string, archived: boolean) => run(() => archiveProject(id, archived)),
+      [run]
+  );
+
   const remove = useCallback(
       (id: string) => run(() => deleteProject(id)),
       [run]
@@ -66,6 +71,7 @@ export function useProjects() {
     add,
     upsert,
     update,
+    archive,
     remove,
     status,
     error,

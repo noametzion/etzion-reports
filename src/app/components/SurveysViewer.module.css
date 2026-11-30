@@ -260,6 +260,85 @@
   font-size: 0.85em;
 }
 
+.archiveButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 4px;
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  border: 1px solid #f5a7a7;
+  background-color: #fff5f5;
+  color: #c0392b;
+}
+
+.archiveButton:hover {
+  background-color: #fee2e2;
+  border-color: #e57373;
+}
+
+.archiveButton:active {
+  background-color: #fecaca;
+}
+
+.archiveSectionRow {
+  background-color: #fdf0f0;
+}
+
+.archiveSectionRow:hover {
+  background-color: #fce4e4;
+}
+
+.archiveSectionIcon {
+  font-size: 0.85em;
+  color: #c0392b;
+  flex-shrink: 0;
+}
+
+.archivedProjectSection {
+  background-color: #fdf4f4;
+}
+
+.archivedProjectSection:hover {
+  background-color: #fce9e9;
+}
+
+.unarchiveButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 4px;
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  border: 1px solid #d4a574;
+  background-color: #fff9f0;
+  color: #8b5a2b;
+}
+
+.unarchiveButton:hover {
+  background-color: #fef3e6;
+  border-color: #b8894d;
+}
+
+.unarchiveIconStack {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.unarchiveXmark {
+  position: absolute;
+  font-size: 1.1em;
+  font-weight: 900;
+  color: #c0392b;
+  pointer-events: none;
+}
+
 .commentsListBtn {
   padding: 3px 10px;
   font-size: 0.8rem;
