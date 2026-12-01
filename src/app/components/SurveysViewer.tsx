@@ -2,7 +2,7 @@
 
 import React, {useMemo, useRef, useState} from 'react';
 import {FaTrash, FaFolderOpen, FaFileAlt, FaClipboardList, FaBolt, FaChevronDown, FaChevronUp} from 'react-icons/fa';
-import {FaBoxArchive, FaXmark} from 'react-icons/fa6';
+import {FaBoxArchive, FaXmark, FaThumbtack, FaThumbtackSlash} from 'react-icons/fa6';
 import styles from './SurveysViewer.module.css';
 import SurveyUploader from './SurveyUploader';
 import { formatDate } from '@/app/utils/dateTimeUtils';
@@ -18,6 +18,7 @@ import {useAnomalyReport} from "@/app/hooks/useAnomalyReport";
 import {getSurveyDisplayName} from "@/app/utils/surveyNameUtils";
 import ProjectsArranger from "@/app/components/ProjectsArranger";
 import {useProjects} from "@/app/hooks/useProjects";
+import {usePinnedProjects} from "@/app/hooks/usePinnedProjects";
 import {FaFolderTree} from "react-icons/fa6";
 import {DBProject} from "@/app/types/dbTypes";
 import LinkToProjectPopover from "@/app/components/LinkToProjectPopover";
@@ -62,6 +63,7 @@ const SurveysViewer: React.FC<SurveysViewerProps> = ({
   onShouldShowMapPointsChanges
  }) => {
   const {projects, archive} = useProjects();
+  const {pinnedIds, pin, unpin} = usePinnedProjects();
   const { files: originalFiles, isLoading, isUploading, error: surveyFilesError, getFile, uploadFile, deleteFile } = useSurveyFiles();
   const [selectedOriginalFile, setSelectedOriginalFile] = React.useState<SurveyFile | null>(null);
   const { survey: originalSurvey, isLoading: isReading, error: surveyReaderError } = useSurveyReader(selectedOriginalFile);
@@ -96,7 +98,14 @@ const SurveysViewer: React.FC<SurveysViewerProps> = ({
       }));
   },[projects, originalFiles]);
 
-  const activeFilesByProjects = useMemo(() => filesByProjects.filter(p => !p.project.archived), [filesByProjects]);
+  const activeFilesByProjects = useMemo(() => {
+    const active = filesByProjects.filter(p => !p.project.archived);
+    const pinned = pinnedIds
+      .map(id => active.find(p => p.project.id === id))
+      .filter(Boolean) as typeof active;
+    const unpinned = active.filter(p => !pinnedIds.includes(p.project.id));
+    return [...pinned, ...unpinned];
+  }, [filesByProjects, pinnedIds]);
   const archivedFilesByProjects = useMemo(() => filesByProjects.filter(p => p.project.archived), [filesByProjects]);
 
   const filesWithoutProject = useMemo(() => {
@@ -317,6 +326,20 @@ const SurveysViewer: React.FC<SurveysViewerProps> = ({
                   <tr key={projectWithFiles.project.projectName} className={styles.projectSection} onClick={() => toggleProject(projectWithFiles.project.projectName)} style={{cursor: 'pointer'}}>
                     <td>
                       <div className={styles.projectNameContainer}>
+                        <button
+                          className={pinnedIds.includes(projectWithFiles.project.id) ? styles.pinButtonActive : styles.pinButtonIcon}
+                          title={pinnedIds.includes(projectWithFiles.project.id) ? "Unpin project" : "Pin project to top"}
+                          onClick={(e) => { e.stopPropagation(); pinnedIds.includes(projectWithFiles.project.id) ? unpin(projectWithFiles.project.id) : pin(projectWithFiles.project.id); }}
+                        >
+                          {pinnedIds.includes(projectWithFiles.project.id) ? (
+                            <>
+                              <span className={styles.pinIconDefault}><FaThumbtack /></span>
+                              <span className={styles.pinIconHover}><FaThumbtackSlash /></span>
+                            </>
+                          ) : (
+                            <FaThumbtack />
+                          )}
+                        </button>
                         {isExpanded ? <FaChevronUp className={styles.chevronIcon} /> : <FaChevronDown className={styles.chevronIcon} />}
                         <span>{projectWithFiles.project.projectName}</span>
                       </div>
