@@ -73,3 +73,9 @@
 .saveIcon {
     margin-right: 6px;
 }
+
+.errorText {
+    color: #e53e3e;
+    font-size: 0.75rem;
+    text-align: center;
+}
