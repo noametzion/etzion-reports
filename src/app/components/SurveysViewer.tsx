@@ -75,6 +75,12 @@ const SurveysViewer: React.FC<SurveysViewerProps> = ({
   const [expandedProjects, setExpandedProjects] = useState<Set<string>>(new Set());
   const [showArchive, setShowArchive] = useState(false);
 
+  const togglePin = (e: React.MouseEvent, projectId: string) => {
+    e.stopPropagation();
+    if (pinnedIds.includes(projectId)) unpin(projectId);
+    else pin(projectId);
+  };
+
   const toggleProject = (projectName: string) => {
     setExpandedProjects(prev => {
       const next = new Set(prev);
@@ -329,7 +335,7 @@ const SurveysViewer: React.FC<SurveysViewerProps> = ({
                         <button
                           className={pinnedIds.includes(projectWithFiles.project.id) ? styles.pinButtonActive : styles.pinButtonIcon}
                           title={pinnedIds.includes(projectWithFiles.project.id) ? "Unpin project" : "Pin project to top"}
-                          onClick={(e) => { e.stopPropagation(); pinnedIds.includes(projectWithFiles.project.id) ? unpin(projectWithFiles.project.id) : pin(projectWithFiles.project.id); }}
+                          onClick={(e) => togglePin(e, projectWithFiles.project.id)}
                         >
                           {pinnedIds.includes(projectWithFiles.project.id) ? (
                             <>
