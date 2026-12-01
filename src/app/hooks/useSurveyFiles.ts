@@ -8,6 +8,7 @@ interface ResponseSurveyFileData {
   fileName: string;
   filePath: string;
   isLocal: boolean;
+  createdAt: string;
 }
 
 const SURVEYS_API = '/api/surveys';
@@ -27,7 +28,7 @@ export const useSurveyFiles = () => {
         name: file.fileName,
         path: file.filePath,
         isLocal: file.isLocal,
-        uploadedAt: new Date().toISOString(), // Placeholder, ideally from server
+        uploadedAt: file.createdAt,
       }));
       setFiles(fileList);
     } catch (err) {
@@ -55,7 +56,7 @@ export const useSurveyFiles = () => {
         {
           name: responseData.fileName,
           path: responseData.filePath,
-          uploadedAt: new Date().toISOString(),
+          uploadedAt: responseData.createdAt,
           isLocal: responseData.isLocal,
         }, ...prev,
       ]);
