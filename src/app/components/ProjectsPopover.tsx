@@ -18,21 +18,14 @@ const ProjectsPopover: React.FC<ProjectsPopoverProps> = ({
   left = 100,
 }) => {
   const [projectName, setProjectName] = useState<string>("");
-  const { add } = useProjects();
+  const { add, projects } = useProjects();
 
-
-  const ProjectNameEditor = () => {
-    return (<input
-        type="text"
-        value={projectName}
-        className={styles.input}
-        onChange={(e) => setProjectName(e.target.value)}
-        autoFocus
-    />);
-  };
+  const nameExists = projects.some(
+    (p) => p.projectName.toLowerCase() === projectName.trim().toLowerCase()
+  );
 
   const handleSave = () => {
-    add({projectName, projectFiles: []});
+    add({projectName: projectName.trim(), projectFiles: []});
     onClose();
   };
 
@@ -43,10 +36,16 @@ const ProjectsPopover: React.FC<ProjectsPopoverProps> = ({
         <button onClick={onClose} className={styles.closeButton}><FaTimes /></button>
       </div>
       <div className={styles.content}>
-        <ProjectNameEditor/>
+        <input
+          type="text"
+          value={projectName}
+          className={styles.input}
+          onChange={(e) => setProjectName(e.target.value)}
+          autoFocus
+        />
+        {nameExists && <span className={styles.errorText}>A project with this name already exists</span>}
         <div className={styles.buttonsContainer}>
-          {/*TODO: disable if name already exist*/}
-          <button onClick={handleSave} className={styles.saveButton} disabled={false}><FaSave className={styles.saveIcon} /> Save</button>
+          <button onClick={handleSave} className={styles.saveButton} disabled={!projectName.trim() || nameExists}><FaSave className={styles.saveIcon} /> Save</button>
         </div>
       </div>
     </div>

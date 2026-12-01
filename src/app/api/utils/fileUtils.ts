@@ -10,6 +10,7 @@ interface FileData {
   fileName: string;
   filePath: string;
   isLocal: boolean;
+  createdAt: string;
 }
 
 const getStorageType = (): StorageType => {
@@ -58,7 +59,8 @@ export const getFiles = async (dirName: string): Promise<FileData[]> => {
         return {
           fileName,
           filePath: file.name,
-          isLocal: false
+          isLocal: false,
+          createdAt: file.metadata.timeCreated ?? new Date().toISOString(),
         };
       });
 
@@ -74,11 +76,17 @@ export const getFiles = async (dirName: string): Promise<FileData[]> => {
       const filesDirFullPath = getFilesDirFullPath(dirName);
       await ensureUploadDir(dirName);
       const files = await fs.readdir(filesDirFullPath);
-      return files.map(fileName => ({
-        fileName,
-        filePath: `/${dirName}/${fileName}`,
-        isLocal: true
-      }));
+      const statPromises = files.map(async (fileName) => {
+        const filePath = path.join(filesDirFullPath, fileName);
+        const stat = await fs.stat(filePath);
+        return {
+          fileName,
+          filePath: `/${dirName}/${fileName}`,
+          isLocal: true,
+          createdAt: stat.birthtime.toISOString(),
+        };
+      });
+      return Promise.all(statPromises);
     } catch (error) {
       console.error('Error reading local files:', error);
       throw error;
@@ -111,10 +119,12 @@ export const saveFile = async (dirName: string, file: File): Promise<FileData> =
       // Make the file publicly accessible
       await fileRef.makePublic();
       
+      const [metadata] = await fileRef.getMetadata();
       return {
         fileName: file.name,
         filePath,
-        isLocal: false
+        isLocal: false,
+        createdAt: metadata.timeCreated ?? new Date().toISOString(),
       };
     } catch (error) {
       console.error('Error saving file to Firebase:', error);
@@ -132,10 +142,12 @@ export const saveFile = async (dirName: string, file: File): Promise<FileData> =
       // Use 'wx' flag to fail if the file already exists
       await fs.writeFile(filePath, buffer, { flag: 'wx' });
 
+      const stat = await fs.stat(filePath);
       return {
         fileName: file.name,
         filePath: `/${dirName}/${file.name}`,
-        isLocal: true
+        isLocal: true,
+        createdAt: stat.birthtime.toISOString(),
       };
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === 'EEXIST') {

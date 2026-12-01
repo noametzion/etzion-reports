@@ -41,6 +41,11 @@ export async function updateProject(id: string, patch: Project) {
     });
 }
 
+// ARCHIVE
+export async function archiveProject(id: string, archived: boolean) {
+    await updateDoc(doc(db, collectionPath, id), { archived, updatedAt: serverTimestamp() });
+}
+
 // DELETE
 export async function deleteProject(id: string) {
     await deleteDoc(doc(db, collectionPath, id));

@@ -1,7 +1,8 @@
 "use client";
 
 import React, {useMemo, useRef, useState} from 'react';
-import {FaTrash, FaFolderOpen, FaFileAlt, FaClipboardList, FaBolt} from 'react-icons/fa';
+import {FaTrash, FaFolderOpen, FaFileAlt, FaClipboardList, FaBolt, FaChevronDown, FaChevronUp} from 'react-icons/fa';
+import {FaBoxArchive, FaXmark, FaThumbtack, FaThumbtackSlash} from 'react-icons/fa6';
 import styles from './SurveysViewer.module.css';
 import SurveyUploader from './SurveyUploader';
 import { formatDate } from '@/app/utils/dateTimeUtils';
@@ -17,6 +18,7 @@ import {useAnomalyReport} from "@/app/hooks/useAnomalyReport";
 import {getSurveyDisplayName} from "@/app/utils/surveyNameUtils";
 import ProjectsArranger from "@/app/components/ProjectsArranger";
 import {useProjects} from "@/app/hooks/useProjects";
+import {usePinnedProjects} from "@/app/hooks/usePinnedProjects";
 import {FaFolderTree} from "react-icons/fa6";
 import {DBProject} from "@/app/types/dbTypes";
 import LinkToProjectPopover from "@/app/components/LinkToProjectPopover";
@@ -60,7 +62,8 @@ const SurveysViewer: React.FC<SurveysViewerProps> = ({
   shouldShowMapPoints,
   onShouldShowMapPointsChanges
  }) => {
-  const {projects} = useProjects();
+  const {projects, archive} = useProjects();
+  const {pinnedIds, pin, unpin} = usePinnedProjects();
   const { files: originalFiles, isLoading, isUploading, error: surveyFilesError, getFile, uploadFile, deleteFile } = useSurveyFiles();
   const [selectedOriginalFile, setSelectedOriginalFile] = React.useState<SurveyFile | null>(null);
   const { survey: originalSurvey, isLoading: isReading, error: surveyReaderError } = useSurveyReader(selectedOriginalFile);
@@ -69,6 +72,17 @@ const SurveysViewer: React.FC<SurveysViewerProps> = ({
   const { reportInfo: selectedFileReportInfo } = useSurveyReportInformation(selectedOriginalFile?.name);
   const { anomalyReport } = useAnomalyReport(selectedOriginalFile);
   const [rescanTrigger, setRescanTrigger] = useState(0);
+  const [expandedProjects, setExpandedProjects] = useState<Set<string>>(new Set());
+  const [showArchive, setShowArchive] = useState(false);
+
+  const toggleProject = (projectName: string) => {
+    setExpandedProjects(prev => {
+      const next = new Set(prev);
+      if (next.has(projectName)) next.delete(projectName);
+      else next.add(projectName);
+      return next;
+    });
+  };
   const [commentsPopover, setCommentsPopover] = useState<{ top: number; right: number } | null>(null);
   const commentsBtnRef = useRef<HTMLButtonElement>(null);
   const [linkToProjectPopover, setLinkToProjectPopover] = useState<LinkToProjectPopoverState | null>(null);
@@ -83,6 +97,16 @@ const SurveysViewer: React.FC<SurveysViewerProps> = ({
               (project.projectFiles.some((pf) => pf.path === file.path)))
       }));
   },[projects, originalFiles]);
+
+  const activeFilesByProjects = useMemo(() => {
+    const active = filesByProjects.filter(p => !p.project.archived);
+    const pinned = pinnedIds
+      .map(id => active.find(p => p.project.id === id))
+      .filter(Boolean) as typeof active;
+    const unpinned = active.filter(p => !pinnedIds.includes(p.project.id)).sort((a, b) => a.project.projectName.localeCompare(b.project.projectName));
+    return [...pinned, ...unpinned];
+  }, [filesByProjects, pinnedIds]);
+  const archivedFilesByProjects = useMemo(() => filesByProjects.filter(p => p.project.archived).sort((a, b) => a.project.projectName.localeCompare(b.project.projectName)), [filesByProjects]);
 
   const filesWithoutProject = useMemo(() => {
       return originalFiles.filter((file) => !filesByProjects.some((projectWithFiles) => projectWithFiles.projectFiles.some((pf) => pf.path === file.path)));
@@ -295,16 +319,33 @@ const SurveysViewer: React.FC<SurveysViewerProps> = ({
               </tr>
             </thead>
             <tbody>
-              {filesByProjects.map((projectWithFiles) => (
+              {activeFilesByProjects.map((projectWithFiles) => {
+                const isExpanded = expandedProjects.has(projectWithFiles.project.projectName);
+                return (
                   <React.Fragment key={projectWithFiles.project.projectName+"_section"}>
-                  <tr key={projectWithFiles.project.projectName} className={styles.projectSection}>
+                  <tr key={projectWithFiles.project.projectName} className={styles.projectSection} onClick={() => toggleProject(projectWithFiles.project.projectName)} style={{cursor: 'pointer'}}>
                     <td>
                       <div className={styles.projectNameContainer}>
+                        <button
+                          className={pinnedIds.includes(projectWithFiles.project.id) ? styles.pinButtonActive : styles.pinButtonIcon}
+                          title={pinnedIds.includes(projectWithFiles.project.id) ? "Unpin project" : "Pin project to top"}
+                          onClick={(e) => { e.stopPropagation(); pinnedIds.includes(projectWithFiles.project.id) ? unpin(projectWithFiles.project.id) : pin(projectWithFiles.project.id); }}
+                        >
+                          {pinnedIds.includes(projectWithFiles.project.id) ? (
+                            <>
+                              <span className={styles.pinIconDefault}><FaThumbtack /></span>
+                              <span className={styles.pinIconHover}><FaThumbtackSlash /></span>
+                            </>
+                          ) : (
+                            <FaThumbtack />
+                          )}
+                        </button>
+                        {isExpanded ? <FaChevronUp className={styles.chevronIcon} /> : <FaChevronDown className={styles.chevronIcon} />}
                         <span>{projectWithFiles.project.projectName}</span>
                       </div>
                     </td>
                     <td/>
-                    <td className={styles.actionsCell}>
+                    <td className={styles.actionsCell} onClick={(e) => e.stopPropagation()}>
                       <div className={styles.projectActionsContainer}>
                         <div className={styles.projectActionsRow}>
                           <button
@@ -333,19 +374,74 @@ const SurveysViewer: React.FC<SurveysViewerProps> = ({
                             <FaBolt className={styles.summaryIcon} />
                             <span>Test Points</span>
                           </button>
+                          <button
+                            onClick={() => archive(projectWithFiles.project.id, true)}
+                            className={styles.archiveButton}
+                            title={`Archive ${projectWithFiles.project.projectName}`}
+                          >
+                            <FaBoxArchive className={styles.summaryIcon} />
+                            <span>Archive</span>
+                          </button>
                         </div>
                       </div>
                     </td>
                   </tr>
-                 {projectWithFiles.projectFiles.map((file) => (
+                 {isExpanded && projectWithFiles.projectFiles.map((file) => (
                      <FileTr file={file} project={projectWithFiles.project} key={file.name}/>
                 ))}
                   </React.Fragment>
-              ))}
+                );
+              })}
               <tr className={styles.separatorRow}><td>No project assigned</td><td/><td/></tr>
               {filesWithoutProject.map((file) => (
                   <FileTr file={file} key={file.name}/>
               ))}
+              {archivedFilesByProjects.length > 0 && (
+                <>
+                  <tr className={styles.archiveSectionRow} onClick={() => setShowArchive(a => !a)} style={{cursor: 'pointer'}}>
+                    <td>
+                      <div className={styles.projectNameContainer}>
+                        <FaBoxArchive className={styles.archiveSectionIcon} />
+                        <span>Archived Projects ({archivedFilesByProjects.length})</span>
+                        {showArchive ? <FaChevronUp className={styles.chevronIcon} /> : <FaChevronDown className={styles.chevronIcon} />}
+                      </div>
+                    </td>
+                    <td/><td/>
+                  </tr>
+                  {showArchive && archivedFilesByProjects.map((projectWithFiles) => {
+                    const isExpanded = expandedProjects.has(projectWithFiles.project.projectName);
+                    return (
+                      <React.Fragment key={projectWithFiles.project.projectName+"_archived_section"}>
+                        <tr className={styles.archivedProjectSection} onClick={() => toggleProject(projectWithFiles.project.projectName)} style={{cursor: 'pointer'}}>
+                          <td>
+                            <div className={styles.projectNameContainer}>
+                              {isExpanded ? <FaChevronUp className={styles.chevronIcon} /> : <FaChevronDown className={styles.chevronIcon} />}
+                              <span>{projectWithFiles.project.projectName}</span>
+                            </div>
+                          </td>
+                          <td/>
+                          <td className={styles.actionsCell} onClick={(e) => e.stopPropagation()}>
+                            <button
+                              onClick={() => archive(projectWithFiles.project.id, false)}
+                              className={styles.unarchiveButton}
+                              title={`Unarchive ${projectWithFiles.project.projectName}`}
+                            >
+                              <span className={styles.unarchiveIconStack}>
+                                <FaBoxArchive className={styles.summaryIcon} />
+                                <FaXmark className={styles.unarchiveXmark} />
+                              </span>
+                              <span>Unarchive</span>
+                            </button>
+                          </td>
+                        </tr>
+                        {isExpanded && projectWithFiles.projectFiles.map((file) => (
+                          <FileTr file={file} project={projectWithFiles.project} key={file.name}/>
+                        ))}
+                      </React.Fragment>
+                    );
+                  })}
+                </>
+              )}
             </tbody>
           </table>
         )}
