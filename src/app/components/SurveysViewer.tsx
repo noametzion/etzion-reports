@@ -103,10 +103,10 @@ const SurveysViewer: React.FC<SurveysViewerProps> = ({
     const pinned = pinnedIds
       .map(id => active.find(p => p.project.id === id))
       .filter(Boolean) as typeof active;
-    const unpinned = active.filter(p => !pinnedIds.includes(p.project.id));
+    const unpinned = active.filter(p => !pinnedIds.includes(p.project.id)).sort((a, b) => a.project.projectName.localeCompare(b.project.projectName));
     return [...pinned, ...unpinned];
   }, [filesByProjects, pinnedIds]);
-  const archivedFilesByProjects = useMemo(() => filesByProjects.filter(p => p.project.archived), [filesByProjects]);
+  const archivedFilesByProjects = useMemo(() => filesByProjects.filter(p => p.project.archived).sort((a, b) => a.project.projectName.localeCompare(b.project.projectName)), [filesByProjects]);
 
   const filesWithoutProject = useMemo(() => {
       return originalFiles.filter((file) => !filesByProjects.some((projectWithFiles) => projectWithFiles.projectFiles.some((pf) => pf.path === file.path)));
