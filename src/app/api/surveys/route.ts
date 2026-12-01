@@ -35,13 +35,14 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const { fileName, filePath, isLocal } = await saveFile(FILES_CATEGORY, file);
+    const { fileName, filePath, isLocal, createdAt } = await saveFile(FILES_CATEGORY, file);
 
     return NextResponse.json({
       success: true,
       fileName,
       filePath,
-      isLocal
+      isLocal,
+      createdAt,
     });
   } catch (error) {
     if ((error as Error).message === 'File already exists') {

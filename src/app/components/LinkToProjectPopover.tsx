@@ -25,6 +25,7 @@ const LinkToProjectPopover: React.FC<LinkToProjectPopoverProps> = ({
   file,
 }) => {
   const {projects, update} = useProjects();
+  const activeProjects = projects.filter(p => !p.archived);
   const [selectedProjectId, setSelectedProjectId] = useState<string>(currentSelectedProject?.id || "");
 
   const isSameProject = selectedProjectId === (currentSelectedProject?.id || "");
@@ -70,10 +71,8 @@ const LinkToProjectPopover: React.FC<LinkToProjectPopoverProps> = ({
             Select project…
           </option>
 
-          {projects.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.projectName}
-              </option>
+          {activeProjects.map((p) => (
+              <option key={p.id} value={p.id}>{p.projectName}</option>
           ))}
         </select>
         <div className={styles.buttonsContainer}>
