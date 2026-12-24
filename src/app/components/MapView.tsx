@@ -5,10 +5,10 @@ import 'leaflet/dist/leaflet.css';
 import styles from './MapView.module.css';
 import L from 'leaflet';
 import {useEffect, useMemo} from 'react';
-import {MapDataPoint, MapInfo} from "@/app/types/report";
+import {MapInfo} from "@/app/types/report";
 import {useFocusDistance} from "@/app/hooks/useFocusDistance";
 import {MeasureDistanceControl} from "@/app/components/MeasureTool";
-import {dataPointsToPositions, PositionInfo} from "@/app/utils/mapUtils";
+import {dataPointsToPositions} from "@/app/utils/mapUtils";
 
 interface MapUpdaterProps {
   positions: [number, number][][];

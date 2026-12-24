@@ -6,7 +6,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { MapDataPoint } from '@/app/types/report';
 import { dataPointsToPositions } from '@/app/utils/mapUtils';
-import { downloadDxf } from '@/app/utils/exportDxf';
+import { useDxfExporter } from '@/app/hooks/useDxfExporter';
 import styles from './ProjectLinesMap.module.css';
 
 const FILE_COLORS = ['#e6194b', '#3cb44b', '#4363d8', '#f58231', '#911eb4', '#42d4f4', '#f032e6', '#a9a9a9', '#fabed4', '#469990'];
@@ -39,7 +39,7 @@ const MapFitBounds = ({ positions }: { positions: [number, number][] }) => {
 
 const ProjectLinesMap: React.FC<ProjectLinesMapProps> = ({ files, removedPoints, onRemovePoint, projectName }) => {
   const [showDots, setShowDots] = useState(false);
-  const [exporting, setExporting] = useState(false);
+  const { exportDxf, isExporting: exporting } = useDxfExporter();
 
   const fileSegments = useMemo(() =>
     files.map((file, fileIndex) => {
@@ -53,30 +53,16 @@ const ProjectLinesMap: React.FC<ProjectLinesMapProps> = ({ files, removedPoints,
   );
 
   const initialPositions = useMemo(() =>
-    files.flatMap((file, fileIndex) => dataPointsToPositions(file.data).positions.flat()),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    files.flatMap((file) => dataPointsToPositions(file.data).positions.flat()),
     [files]
   );
 
-  const handleExport = async () => {
-    setExporting(true);
+  const handleExport = () => {
     const dxfFiles = files.map((file, fileIndex) => ({
       fileName: file.fileName,
       positions: fileSegments[fileIndex].positions,
     }));
-    const res = await fetch('/api/export-dxf', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ files: dxfFiles }),
-    });
-    if (!res.ok) {
-      console.error('DXF export failed:', await res.text());
-      setExporting(false);
-      return;
-    }
-    const content = await res.text();
-    downloadDxf(content, projectName);
-    setExporting(false);
+    exportDxf(dxfFiles, projectName);
   };
 
   if (initialPositions.length === 0) {
