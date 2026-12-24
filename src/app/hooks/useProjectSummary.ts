@@ -5,6 +5,7 @@ import { Project } from '@/app/types/project';
 import { SurveyDistanceKey, SurveyDataRow } from '@/app/types/survey';
 import { calculatePathLengthKm, splitSurveyDataByBreaks } from '@/app/utils/gpsUtils';
 import { loadProjectFileData } from '@/app/utils/projectFileLoader';
+import { MapDataPoint } from '@/app/types/report';
 
 interface ProjectSummary {
   totalGpsDist: number;
@@ -25,6 +26,7 @@ interface ProjectSummary {
     stationDistCalc: number;
     distPerReading: number;
   }[];
+  fileMapData: { fileName: string; data: MapDataPoint[] }[];
 }
 
 export const useProjectSummary = () => {
@@ -48,6 +50,7 @@ export const useProjectSummary = () => {
       error: null,
       gpsThreshold: thresholdMeters,
       fileSummary: [],
+      fileMapData: [],
     });
 
     let totalGpsDist = 0;
@@ -56,6 +59,7 @@ export const useProjectSummary = () => {
     let totalStationDistCalc = 0;
     const distPerReadingValues: number[] = [];
     const fileSummary: ProjectSummary['fileSummary'] = [];
+    const fileMapData: ProjectSummary['fileMapData'] = [];
 
     for (let i = 0; i < project.projectFiles.length; i++) {
       const file = project.projectFiles[i];
@@ -69,6 +73,16 @@ export const useProjectSummary = () => {
 
         const distPerReading = Number(surveyInfo['Dist per reading']) || 0;
         const pathSegments = splitSurveyDataByBreaks(surveyData, SurveyDistanceKey, distPerReading);
+
+        const mapPoints: MapDataPoint[] = [];
+        pathSegments.forEach((segment, i) => {
+          if (i > 0) mapPoints.push({ distance: 0, location: 'break' });
+          segment.forEach(row => mapPoints.push({
+            distance: row[SurveyDistanceKey] as number,
+            location: { latitude: row.Latitude, longitude: row.Longitude },
+          }));
+        });
+        fileMapData.push({ fileName: file.name, data: mapPoints });
         const flatSurveyData = surveyData.filter(
           (row) => row['Latitude'] !== undefined && row['Longitude'] !== undefined
         );
@@ -105,6 +119,7 @@ export const useProjectSummary = () => {
           filesProcessed: i + 1,
           gpsThreshold: thresholdMeters,
           fileSummary: [...fileSummary],
+          fileMapData: [...fileMapData],
         } : null);
       } catch (err) {
         setSummary((prev) => prev ? {
@@ -128,6 +143,7 @@ export const useProjectSummary = () => {
       error: null,
       gpsThreshold: thresholdMeters,
       fileSummary,
+      fileMapData,
     });
   }, []);
 
