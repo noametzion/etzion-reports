@@ -5,17 +5,10 @@ import 'leaflet/dist/leaflet.css';
 import styles from './MapView.module.css';
 import L from 'leaflet';
 import {useEffect, useMemo} from 'react';
-import {MapDataPoint, MapInfo} from "@/app/types/report";
+import {MapInfo} from "@/app/types/report";
 import {useFocusDistance} from "@/app/hooks/useFocusDistance";
 import {MeasureDistanceControl} from "@/app/components/MeasureTool";
-
-// Fix for default icon issue with webpack
-// delete (L.Icon.Default.prototype as any)._getIconUrl;
-
-interface PositionInfo {
-  position: [number, number];
-  distance: number;
-}
+import {dataPointsToPositions} from "@/app/utils/mapUtils";
 
 interface MapUpdaterProps {
   positions: [number, number][][];
@@ -45,33 +38,6 @@ const MapUpdater = ({ positions }: MapUpdaterProps) => {
   return null;
 };
 
-const dataPointsToPositions = (data: MapDataPoint[]) : {positions: [number, number][][], positionsInfo: PositionInfo[][]} => {
-  const positions: [number, number][][] = [];
-  const positionsInfo: PositionInfo[][] = [];
-  let currentLineSegment: [number, number][] = [];
-  let currentLineSegmentInfo: PositionInfo[] = [];
-  data.forEach((point) => {
-    if (point.location === "break") {
-      if (currentLineSegment.length > 0) {
-        positions.push(currentLineSegment);
-        positionsInfo.push(currentLineSegmentInfo);
-        currentLineSegment = [];
-        currentLineSegmentInfo = [];
-      }
-    } else if (point.location !== undefined && point.location.latitude !== undefined && point.location.longitude !== undefined) {
-      currentLineSegment.push([point.location.latitude, point.location.longitude]);
-      currentLineSegmentInfo.push({
-        position: [point.location.latitude, point.location.longitude],
-        distance: point.distance
-      });
-    } // else: ignore in case of undefined location
-  });
-  if (currentLineSegment.length > 0) {
-    positions.push(currentLineSegment);
-    positionsInfo.push(currentLineSegmentInfo);
-  }
-  return {positions, positionsInfo};
-}
 
 const MapView = ({ mapInfo, allMapsInfos , shouldFocus, showPointsMode = false, mode = "view", extendedMap = false, includeMap = true}: MapViewProps) => {
 
