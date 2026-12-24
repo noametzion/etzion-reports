@@ -1,4 +1,35 @@
-const FILE_COLORS_ACI = [1, 3, 5, 30, 6, 4, 6, 8, 2, 4];
+export const SURVEY_FILE_COLORS: { hex: string; aci: number }[] = [
+  { hex: '#B71C1C', aci: 10  }, // red
+  { hex: '#2E7D32', aci: 82  }, // green
+  { hex: '#1565C0', aci: 142 }, // blue
+  { hex: '#6A1B9A', aci: 172 }, // purple
+  { hex: '#006064', aci: 120 }, // teal
+  { hex: '#4E342E', aci: 34  }, // brown
+  { hex: '#E65100', aci: 20  }, // orange
+  { hex: '#558B2F', aci: 86  }, // lime
+  { hex: '#0D47A1', aci: 160 }, // navy
+  { hex: '#880E4F', aci: 190 }, // magenta
+  { hex: '#F57F17', aci: 44  }, // amber
+  { hex: '#1B5E20', aci: 80  }, // forest green
+  { hex: '#283593', aci: 162 }, // cobalt
+  { hex: '#9C1458', aci: 192 }, // rose
+  { hex: '#004D40', aci: 102 }, // dark teal
+  { hex: '#37474F', aci: 252 }, // blue-gray
+  { hex: '#F9A825', aci: 50  }, // yellow
+  { hex: '#00695C', aci: 104 }, // emerald
+  { hex: '#4527A0', aci: 174 }, // indigo
+  { hex: '#AD1457', aci: 192 }, // deep pink
+  { hex: '#BF360C', aci: 22  }, // burnt sienna
+  { hex: '#33691E', aci: 84  }, // moss
+  { hex: '#1A237E', aci: 164 }, // dark navy
+  { hex: '#5D4037', aci: 34  }, // medium brown
+  { hex: '#D84315', aci: 26  }, // terracotta
+  { hex: '#00838F', aci: 122 }, // cyan
+  { hex: '#4A0E0E', aci: 14  }, // dark maroon
+  { hex: '#263238', aci: 254 }, // dark slate
+  { hex: '#827717', aci: 58  }, // olive
+  { hex: '#78350F', aci: 36  }, // amber brown
+];
 
 function sanitizeLayerName(name: string): string {
   return name.replace(/[^A-Za-z0-9$\-_]/g, '_').substring(0, 31);
@@ -7,6 +38,7 @@ function sanitizeLayerName(name: string): string {
 
 export interface DxfFileData {
   fileName: string;
+  aciColor: number;
   positions: [number, number][][];
 }
 
@@ -93,7 +125,7 @@ export const exportToDxf = (files: DxfFileData[]): string => {
   addLayer(h.layer0, '0', 7, h.plotStyleNormal);
   files.forEach((file, i) =>
     addLayer(h.layers[i], sanitizeLayerName(file.fileName),
-      FILE_COLORS_ACI[i % FILE_COLORS_ACI.length], h.plotStyleNormal)
+      SURVEY_FILE_COLORS[i % SURVEY_FILE_COLORS.length].aci, h.plotStyleNormal)
   );
   p('0', 'ENDTAB');
 
@@ -166,7 +198,7 @@ export const exportToDxf = (files: DxfFileData[]): string => {
   p('0', 'SECTION', '2', 'ENTITIES');
   files.forEach((file, i) => {
     const layer = sanitizeLayerName(file.fileName);
-    const aci = FILE_COLORS_ACI[i % FILE_COLORS_ACI.length];
+    const aci = SURVEY_FILE_COLORS[i % SURVEY_FILE_COLORS.length].aci;
     file.positions.forEach(segment => {
       if (segment.length < 2) return;
       p('0', 'LWPOLYLINE');

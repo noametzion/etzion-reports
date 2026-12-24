@@ -6,7 +6,6 @@ import ezdxf
 from ezdxf.math import Vec3
 from pyproj import Transformer
 
-FILE_COLORS = [1, 3, 5, 30, 6, 4, 6, 8, 2, 4]
 
 _to_itm = Transformer.from_crs('EPSG:4326', 'EPSG:2039', always_xy=True)
 
@@ -29,7 +28,7 @@ def generate(data):
 
     for i, f in enumerate(files):
         layer = sanitize(f['fileName'])
-        color = FILE_COLORS[i % len(FILE_COLORS)]
+        color = f.get('aciColor', 7)
         layer_obj = doc.layers.add(layer)
         layer_obj.color = color
 
