@@ -170,3 +170,57 @@
 .summaryErrorText {
     color: red !important;
 }
+
+.footer {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.toggleLabel {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.9rem;
+    color: #374151;
+    cursor: pointer;
+    user-select: none;
+}
+
+.toggleLabel.disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    pointer-events: none;
+}
+
+.toggleTrack {
+    position: relative;
+    width: 40px;
+    height: 22px;
+    background-color: #d1d5db;
+    border-radius: 999px;
+    transition: background-color 0.2s;
+    flex-shrink: 0;
+}
+
+.toggleTrack.on {
+    background-color: #2563eb;
+}
+
+.toggleThumb {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 16px;
+    height: 16px;
+    background-color: white;
+    border-radius: 50%;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+    transition: transform 0.2s;
+}
+
+.toggleTrack.on .toggleThumb {
+    transform: translateX(18px);
+}

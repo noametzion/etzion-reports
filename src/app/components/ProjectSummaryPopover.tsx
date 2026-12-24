@@ -1,10 +1,13 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
 import styles from './ProjectSummaryPopover.module.css';
 import {FaInfoCircle, FaTimes} from "react-icons/fa";
 import {DBProject} from "@/app/types/dbTypes";
 import {useProjectSummary} from "@/app/hooks/useProjectSummary";
+
+const ProjectLinesMap = dynamic(() => import('@/app/components/ProjectLinesMap'), { ssr: false });
 
 
 interface ProjectSummaryPopoverProps {
@@ -24,6 +27,8 @@ const ProjectSummaryPopover: React.FC<ProjectSummaryPopoverProps> = ({
 }) => {
   const { summary, calculateProjectSummary } = useProjectSummary();
   const [thresholdMeters, setThresholdMeters] = useState(35);
+  const [showLines, setShowLines] = useState(false);
+  const [removedPoints, setRemovedPoints] = useState<Set<string>>(new Set());
   const [showGpsDistTooltip, setShowGpsDistTooltip] = useState(false);
   const [showExtendedGpsDistTooltip, setShowExtendedGpsDistTooltip] = useState(false);
   const [showStationNoTooltip, setShowStationNoTooltip] = useState(false);
@@ -75,8 +80,12 @@ const ProjectSummaryPopover: React.FC<ProjectSummaryPopoverProps> = ({
     };
   }, []);
 
+  const handleRemovePoint = (key: string) => {
+    setRemovedPoints(prev => new Set(prev).add(key));
+  };
+
   return (
-    <div className={styles.popover} style={{ top: `${top}px`, left: `${left + 8}px` }}>
+    <div className={styles.popover} style={{ top: `${top}px`, left: `${left + 8}px`, width: showLines ? '760px' : undefined }}>
       <div className={styles.header}>
         <h4>Project Summary - {project.projectName} [{fileCount} files]</h4>
         <button onClick={onClose} className={styles.closeButton}><FaTimes /></button>
@@ -251,6 +260,25 @@ const ProjectSummaryPopover: React.FC<ProjectSummaryPopoverProps> = ({
             </div>
           </div>
         </div>
+      </div>
+      {showLines && summary?.fileMapData && (
+        <ProjectLinesMap
+          files={summary.fileMapData}
+          removedPoints={removedPoints}
+          onRemovePoint={handleRemovePoint}
+          projectName={project.projectName}
+        />
+      )}
+      <div className={styles.footer}>
+        <label
+          className={`${styles.toggleLabel} ${(summary?.isCalculating || !summary || !!summary.error) ? styles.disabled : ''}`}
+          onClick={() => !(summary?.isCalculating || !summary || !!summary.error) && setShowLines(prev => !prev)}
+        >
+          <div className={`${styles.toggleTrack} ${showLines ? styles.on : ''}`}>
+            <div className={styles.toggleThumb} />
+          </div>
+          Show Lines
+        </label>
       </div>
     </div>
   );

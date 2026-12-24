@@ -5,6 +5,9 @@ import { Project } from '@/app/types/project';
 import { SurveyDistanceKey, SurveyDataRow } from '@/app/types/survey';
 import { calculatePathLengthKm, splitSurveyDataByBreaks } from '@/app/utils/gpsUtils';
 import { loadProjectFileData } from '@/app/utils/projectFileLoader';
+import { MapDataPoint } from '@/app/types/report';
+import { getSurveyDisplayName } from '@/app/utils/surveyNameUtils';
+import { useReportsInformation } from '@/app/hooks/useReportsInformation';
 
 interface ProjectSummary {
   totalGpsDist: number;
@@ -25,10 +28,12 @@ interface ProjectSummary {
     stationDistCalc: number;
     distPerReading: number;
   }[];
+  fileMapData: { displayName: string; data: MapDataPoint[] }[];
 }
 
 export const useProjectSummary = () => {
   const [summary, setSummary] = useState<ProjectSummary | null>(null);
+  const { reportsInformation } = useReportsInformation();
 
   const calculateGpsDist = async (pathSegments: SurveyDataRow[][], gpsThreshold: number): Promise<number> => {
     return await calculatePathLengthKm(pathSegments, gpsThreshold);
@@ -48,6 +53,7 @@ export const useProjectSummary = () => {
       error: null,
       gpsThreshold: thresholdMeters,
       fileSummary: [],
+      fileMapData: [],
     });
 
     let totalGpsDist = 0;
@@ -56,6 +62,7 @@ export const useProjectSummary = () => {
     let totalStationDistCalc = 0;
     const distPerReadingValues: number[] = [];
     const fileSummary: ProjectSummary['fileSummary'] = [];
+    const fileMapData: ProjectSummary['fileMapData'] = [];
 
     for (let i = 0; i < project.projectFiles.length; i++) {
       const file = project.projectFiles[i];
@@ -69,6 +76,18 @@ export const useProjectSummary = () => {
 
         const distPerReading = Number(surveyInfo['Dist per reading']) || 0;
         const pathSegments = splitSurveyDataByBreaks(surveyData, SurveyDistanceKey, distPerReading);
+
+        const mapPoints: MapDataPoint[] = [];
+        pathSegments.forEach((segment, i) => {
+          if (i > 0) mapPoints.push({ distance: 0, location: 'break' });
+          segment.forEach(row => mapPoints.push({
+            distance: row[SurveyDistanceKey] as number,
+            location: { latitude: row.Latitude, longitude: row.Longitude },
+          }));
+        });
+        const reportInfo = reportsInformation.find(r => r.survey?.name === file.name);
+        const displayName = getSurveyDisplayName(reportInfo?.projectName, file.name) ?? file.name;
+        fileMapData.push({ displayName: displayName, data: mapPoints });
         const flatSurveyData = surveyData.filter(
           (row) => row['Latitude'] !== undefined && row['Longitude'] !== undefined
         );
@@ -105,6 +124,7 @@ export const useProjectSummary = () => {
           filesProcessed: i + 1,
           gpsThreshold: thresholdMeters,
           fileSummary: [...fileSummary],
+          fileMapData: [...fileMapData],
         } : null);
       } catch (err) {
         setSummary((prev) => prev ? {
@@ -128,8 +148,9 @@ export const useProjectSummary = () => {
       error: null,
       gpsThreshold: thresholdMeters,
       fileSummary,
+      fileMapData,
     });
-  }, []);
+  }, [reportsInformation]);
 
   return { summary, calculateProjectSummary };
 };
