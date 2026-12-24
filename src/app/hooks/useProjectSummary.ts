@@ -6,6 +6,8 @@ import { SurveyDistanceKey, SurveyDataRow } from '@/app/types/survey';
 import { calculatePathLengthKm, splitSurveyDataByBreaks } from '@/app/utils/gpsUtils';
 import { loadProjectFileData } from '@/app/utils/projectFileLoader';
 import { MapDataPoint } from '@/app/types/report';
+import { getSurveyDisplayName } from '@/app/utils/surveyNameUtils';
+import { useReportsInformation } from '@/app/hooks/useReportsInformation';
 
 interface ProjectSummary {
   totalGpsDist: number;
@@ -26,11 +28,12 @@ interface ProjectSummary {
     stationDistCalc: number;
     distPerReading: number;
   }[];
-  fileMapData: { fileName: string; data: MapDataPoint[] }[];
+  fileMapData: { displayName: string; data: MapDataPoint[] }[];
 }
 
 export const useProjectSummary = () => {
   const [summary, setSummary] = useState<ProjectSummary | null>(null);
+  const { reportsInformation } = useReportsInformation();
 
   const calculateGpsDist = async (pathSegments: SurveyDataRow[][], gpsThreshold: number): Promise<number> => {
     return await calculatePathLengthKm(pathSegments, gpsThreshold);
@@ -82,7 +85,8 @@ export const useProjectSummary = () => {
             location: { latitude: row.Latitude, longitude: row.Longitude },
           }));
         });
-        fileMapData.push({ fileName: file.name, data: mapPoints });
+        const reportInfo = reportsInformation.find(r => r.survey?.name === file.name);
+        fileMapData.push({ displayName: getSurveyDisplayName(reportInfo?.projectName, file.name) ?? file.name, data: mapPoints });
         const flatSurveyData = surveyData.filter(
           (row) => row['Latitude'] !== undefined && row['Longitude'] !== undefined
         );

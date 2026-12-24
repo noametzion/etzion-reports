@@ -12,7 +12,7 @@ import styles from './ProjectLinesMap.module.css';
 const FILE_COLORS = ['#e6194b', '#3cb44b', '#4363d8', '#f58231', '#911eb4', '#42d4f4', '#f032e6', '#a9a9a9', '#fabed4', '#469990'];
 
 interface FileMapData {
-  fileName: string;
+  displayName: string;
   data: MapDataPoint[];
 }
 
@@ -59,7 +59,7 @@ const ProjectLinesMap: React.FC<ProjectLinesMapProps> = ({ files, removedPoints,
 
   const handleExport = () => {
     const dxfFiles = files.map((file, fileIndex) => ({
-      fileName: file.fileName,
+      fileName: file.displayName,
       positions: fileSegments[fileIndex].positions,
     }));
     exportDxf(dxfFiles, projectName);
@@ -95,10 +95,10 @@ const ProjectLinesMap: React.FC<ProjectLinesMapProps> = ({ files, removedPoints,
           const color = FILE_COLORS[fileIndex % FILE_COLORS.length];
           const { positions, positionsInfo } = fileSegments[fileIndex];
           return (
-            <React.Fragment key={file.fileName}>
+            <React.Fragment key={file.displayName}>
               {positions.map((segment, si) => (
                 <Polyline key={`${fileIndex}_${si}`} positions={segment} color={color} weight={3}>
-                  <Tooltip sticky>{file.fileName}</Tooltip>
+                  <Tooltip sticky>{file.displayName}</Tooltip>
                 </Polyline>
               ))}
               {showDots && positions.map((segment, si) =>
