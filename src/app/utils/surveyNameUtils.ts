@@ -1,3 +1,3 @@
-export function getSurveyDisplayName(projectName?: string | null, originalFileName?: string): string | undefined {
-    return projectName || originalFileName?.replace(/\.[^.]+$/, '');
+export function getSurveyDisplayName(surveyName?: string | null, originalFileName?: string): string | undefined {
+    return surveyName || originalFileName?.replace(/\.[^.]+$/, '');
 }

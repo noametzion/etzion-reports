@@ -86,7 +86,8 @@ export const useProjectSummary = () => {
           }));
         });
         const reportInfo = reportsInformation.find(r => r.survey?.name === file.name);
-        fileMapData.push({ displayName: getSurveyDisplayName(reportInfo?.projectName, file.name) ?? file.name, data: mapPoints });
+        const displayName = getSurveyDisplayName(reportInfo?.projectName, file.name) ?? file.name;
+        fileMapData.push({ displayName: displayName, data: mapPoints });
         const flatSurveyData = surveyData.filter(
           (row) => row['Latitude'] !== undefined && row['Longitude'] !== undefined
         );
@@ -149,7 +150,7 @@ export const useProjectSummary = () => {
       fileSummary,
       fileMapData,
     });
-  }, []);
+  }, [reportsInformation]);
 
   return { summary, calculateProjectSummary };
 };
