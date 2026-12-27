@@ -2,8 +2,11 @@ import { initializeApp, getApps, getApp } from 'firebase/app';
 import { getStorage } from 'firebase/storage';
 import { getAuth } from 'firebase/auth';
 import {connectFirestoreEmulator, getFirestore} from "@firebase/firestore";
+import { connectFunctionsEmulator, getFunctions } from 'firebase/functions';
 
 const FIRESTORE_EMULATOR_PORT = 8080;
+const FUNCTIONS_EMULATOR_PORT = 5001;
+const FUNCTIONS_REGION = 'europe-west1'; // must match the region in functions/main.py
 
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
@@ -19,6 +22,7 @@ const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
 const auth = getAuth(app);
 const storage = getStorage(app);
 const db = getFirestore(app);
+const functions = getFunctions(app, FUNCTIONS_REGION);
 
 // Use emulator only in local dev *when you explicitly enable it*
 const useEmu = process.env.NEXT_PUBLIC_USE_FIRESTORE_EMULATOR === "true";
@@ -34,9 +38,10 @@ if (process.env.NODE_ENV === "development" && useEmu) {
   const g = globalThis as any;
   if (!g.__FIRESTORE_EMU_CONNECTED__) {
     connectFirestoreEmulator(db, host, port);
+    connectFunctionsEmulator(functions, host, FUNCTIONS_EMULATOR_PORT);
     g.__FIRESTORE_EMU_CONNECTED__ = true;
   }
 }
 
-export { auth, storage, db };
+export { auth, storage, db, functions };
 export default app;

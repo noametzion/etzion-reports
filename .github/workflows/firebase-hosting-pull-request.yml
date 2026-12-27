@@ -15,6 +15,16 @@ jobs:
       - uses: actions/checkout@v7
       - run: npm ci
       - run: npm run build
+      # Previews only cover hosting; just check that the functions code loads
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Check functions
+        working-directory: functions
+        run: |
+          python -m venv venv
+          venv/bin/pip install -r requirements.txt
+          GCLOUD_PROJECT=etzionreports venv/bin/python -c "import main"
       - uses: FirebaseExtended/action-hosting-deploy@v0
         with:
           repoToken: ${{ secrets.GITHUB_TOKEN }}

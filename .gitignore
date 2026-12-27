@@ -51,3 +51,7 @@ ui-debug.log
 /firebase-debug.log
 .firebase-data/
 /firestore-debug.log
+
+# Python functions
+/functions/venv/
+__pycache__/
