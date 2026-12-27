@@ -5,13 +5,27 @@ from pyproj import Transformer
 
 _to_itm = Transformer.from_crs('EPSG:4326', 'EPSG:2039', always_xy=True)
 
+# Older "Israel 1993 to WGS 84 (1)" datum shift (~2 m accuracy). It lands ~10 m south-west of
+# _to_itm, and is only meant for matching background maps that were made with it.
+_to_itm_old = Transformer.from_pipeline(
+    '+proj=pipeline '
+    '+step +proj=unitconvert +xy_in=deg +xy_out=rad '
+    '+step +proj=push +v_3 '
+    '+step +proj=cart +ellps=WGS84 '
+    '+step +proj=helmert +x=48 +y=-55 +z=-52 '
+    '+step +inv +proj=cart +ellps=GRS80 '
+    '+step +proj=pop +v_3 '
+    '+step +proj=tmerc +lat_0=31.7343936111111 +lon_0=35.2045169444444 +k=1.0000067 '
+    '+x_0=219529.584 +y_0=626907.39 +ellps=GRS80'
+)
+
 
 def sanitize(name):
     return ''.join(c if c.isalnum() or c in '$-_' else '_' for c in name)[:31]
 
 
-def project(lat, lng):
-    x, y = _to_itm.transform(lng, lat)
+def project(lat, lng, transformer=_to_itm):
+    x, y = transformer.transform(lng, lat)
     return x, y
 
 
@@ -21,6 +35,7 @@ def generate(data):
     doc.header['$MEASUREMENT'] = 1  # metric
     msp = doc.modelspace()
     files = data['files']
+    transformer = _to_itm_old if data.get('oldConversion') is True else _to_itm
 
     min_x = min_y = float('inf')
     max_x = max_y = float('-inf')
@@ -37,7 +52,7 @@ def generate(data):
         for segment in f['positions']:
             if len(segment) < 2:
                 continue
-            pts = [project(lat, lng) for lat, lng in segment]
+            pts = [project(lat, lng, transformer) for lat, lng in segment]
             for x, y in pts:
                 min_x = min(min_x, x)
                 min_y = min(min_y, y)
