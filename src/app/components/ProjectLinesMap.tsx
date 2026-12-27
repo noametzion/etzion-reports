@@ -57,13 +57,13 @@ const ProjectLinesMap: React.FC<ProjectLinesMapProps> = ({ files, removedPoints,
     [files]
   );
 
-  const handleExport = () => {
+  const handleExport = (oldConversion: boolean) => {
     const dxfFiles = files.map((file, fileIndex) => ({
       fileName: file.displayName,
       aciColor: SURVEY_FILE_COLORS[fileIndex % SURVEY_FILE_COLORS.length].aci,
       positions: fileSegments[fileIndex].positions,
     }));
-    exportDxf(dxfFiles, projectName);
+    exportDxf(dxfFiles, projectName, oldConversion);
   };
 
   if (initialPositions.length === 0) {
@@ -76,8 +76,16 @@ const ProjectLinesMap: React.FC<ProjectLinesMapProps> = ({ files, removedPoints,
         <button className={styles.toolbarButton} onClick={() => setShowDots(prev => !prev)}>
           {showDots ? 'Hide Dots' : 'Show Dots'}
         </button>
-        <button className={styles.toolbarButton} onClick={handleExport} disabled={exporting}>
+        <button className={styles.toolbarButton} onClick={() => handleExport(false)} disabled={exporting}>
           {exporting ? 'Exporting...' : 'Export DXF'}
+        </button>
+        <button
+          className={styles.toolbarButton}
+          onClick={() => handleExport(true)}
+          disabled={exporting}
+          title="Matches background maps made with the older ITM conversion (about 10 m south-west of the regular export)"
+        >
+          {exporting ? 'Exporting...' : 'Export DXF (old conversion)'}
         </button>
       </div>
       <MapContainer
