@@ -11,6 +11,21 @@
       "memory": "512MiB"
     }
   },
+  "functions": [
+    {
+      "source": "functions",
+      "codebase": "default",
+      "runtime": "python312",
+      "ignore": [
+        "venv",
+        "__pycache__",
+        ".git",
+        "firebase-debug.log",
+        "firebase-debug.*.log",
+        "*.local"
+      ]
+    }
+  ],
   "storage": {
     "rules": "storage.rules"
   },
@@ -18,6 +33,9 @@
     "rules": "firestore.rules"
   },
   "emulators": {
+    "functions": {
+      "port": 5001
+    },
     "firestore": {
       "port": 8080
     },

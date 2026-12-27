@@ -44,6 +44,15 @@ NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=your-messaging-sender-id
 NEXT_PUBLIC_FIREBASE_APP_ID=your-app-id
 ```
 
+### Cloud Functions (Python)
+
+DXF export runs in a Python 3.12 function (`functions/`). Set it up once so the emulator can load it:
+
+```bash
+python3.12 -m venv functions/venv
+functions/venv/bin/pip install -r functions/requirements.txt
+```
+
 ### Running the Development Server
 
 ```bash

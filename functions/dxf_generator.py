@@ -1,20 +1,19 @@
-#!/usr/bin/env python3
-import sys
-import json
 import io
 import ezdxf
 from ezdxf.math import Vec3
 from pyproj import Transformer
 
-
 _to_itm = Transformer.from_crs('EPSG:4326', 'EPSG:2039', always_xy=True)
+
 
 def sanitize(name):
     return ''.join(c if c.isalnum() or c in '$-_' else '_' for c in name)[:31]
 
+
 def project(lat, lng):
     x, y = _to_itm.transform(lng, lat)
     return x, y
+
 
 def generate(data):
     doc = ezdxf.new('R2010')
@@ -26,7 +25,7 @@ def generate(data):
     min_x = min_y = float('inf')
     max_x = max_y = float('-inf')
 
-    for i, f in enumerate(files):
+    for f in files:
         layer = sanitize(f['fileName'])
         color = f.get('aciColor', 7)
         layer_obj = doc.layers.add(layer)
@@ -74,7 +73,3 @@ def generate(data):
     buf = io.StringIO()
     doc.write(buf)
     return buf.getvalue()
-
-if __name__ == '__main__':
-    data = json.loads(sys.stdin.read())
-    sys.stdout.write(generate(data))
